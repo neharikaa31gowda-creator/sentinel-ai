@@ -1,0 +1,10 @@
+services:
+  sentinel-ai:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      SENTINEL_API_KEY: ${SENTINEL_API_KEY:-dev-key-change-me}
+      DATABASE_URL: sqlite:///./sentinel.db
+    volumes:
+      - ./sentinel.db:/app/sentinel.db
