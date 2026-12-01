@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sentinel AI — Autonomous SOC (Synthetic Demo)</title>
+<link rel="stylesheet" href="/static/styles.css"></head>
+<body>
+<header><div><h1>Sentinel <span>AI</span></h1><p class="sub">Autonomous Cybersecurity Operations Platform — local ML detection on <b>synthetic logs only</b>. No real threat-intel feeds, no real network access.</p></div><div><span class="badge" id="healthBadge">checking…</span></div></header>
+<main>
+<section class="card"><h2>Overview</h2><div class="grid" id="stats"></div><div id="riskChart"></div><p class="note">Risk distribution renders from <code>/api/stats</code>. Charts and tables below are all live API data.</p></section>
+
+<section class="card"><h2>Data — ingest &amp; generate</h2>
+<button id="btnSample">Load 200 synthetic events</button>
+<button id="btnDetect">Run detection</button>
+<button id="btnTick">Live tick (+3 synthetic events)</button>
+<label>Upload JSON/CSV <input type="file" id="fileInput" accept=".json,.csv"></label>
+<button id="btnUpload">Upload file</button>
+<p class="note" id="dataMsg">Start by loading synthetic events, then run detection.</p></section>
+
+<section class="card"><h2>Attack simulation — synthetic only</h2>
+<p class="note">Generates a labelled synthetic attack sequence into the event store. It never touches a real network and never runs a real attack.</p>
+<select id="simType"><option value="brute_force">Brute force</option><option value="exfiltration">Exfiltration</option><option value="port_scan">Port scan</option></select>
+<input type="number" id="simCount" value="20" min="1" max="100">
+<button id="btnSim" class="danger">Run simulation</button><span id="simMsg"></span></section>
+
+<section class="card"><h2>Live feed</h2><button id="btnFeed">Refresh feed</button><label><input type="checkbox" id="autoFeed"> auto-poll every 5s</label>
+<table><thead><tr><th>ID</th><th>Time</th><th>Source IP</th><th>User</th><th>Type</th><th>Bytes</th><th>Failed</th><th>Port</th><th>Risk</th><th>Predicted</th></tr></thead><tbody id="feedBody"></tbody></table></section>
+
+<section class="card"><h2>Events</h2>
+<label>Min risk <input type="number" id="minRisk" value="" placeholder="e.g. 70"></label>
+<label>Label <select id="labelFilter"><option value="">any</option><option>brute_force</option><option>exfiltration</option><option>port_scan</option><option>normal</option><option>off_hours_access</option></select></label>
+<button id="btnEvents">Filter events</button>
+<table><thead><tr><th>ID</th><th>Time</th><th>Source IP</th><th>Type</th><th>Risk</th><th>Predicted</th><th>Rules</th></tr></thead><tbody id="eventsBody"></tbody></table></section>
+
+<section class="card"><h2>Incidents</h2><button id="btnIncidents">Refresh incidents</button>
+<table><thead><tr><th>ID</th><th>Source IP</th><th>Threat</th><th>Status</th><th>Risk</th><th>Events</th><th>Assignee</th><th>Actions</th></tr></thead><tbody id="incBody"></tbody></table>
+<div><h3>Triage an incident</h3><input type="number" id="triageId" placeholder="Incident ID"><select id="triageStatus"><option>open</option><option>investigating</option><option>contained</option><option>resolved</option></select><input id="triageAssignee" placeholder="Assignee"><input id="triageNotes" placeholder="Notes"><button id="btnTriage">Update incident</button><span id="triageMsg"></span></div></section>
+
+<section class="card"><h2>AI security assistant — retrieval-based, not generative</h2>
+<p class="note">Answers from a local knowledge base (TF-IDF) with cited KB entry IDs. No external LLM.</p>
+<input id="askQ" size="60" placeholder="e.g. What should I do about a brute-force attack?">
+<input type="number" id="askEvent" placeholder="Event ID (optional)">
+<button id="btnAsk">Ask assistant</button><div id="assistantAnswer"></div></section>
+</main>
+<script src="/static/app.js"></script>
+</body></html>
