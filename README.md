@@ -1,5 +1,7 @@
 # Sentinel AI — Autonomous Cybersecurity Operations Platform
 
+**Live demo:** https://sentinel-ai-production-e8833d8e.up.railway.app/
+
 A working security-operations-centre (SOC) demo that ingests security events,
 detects anomalies with machine learning, classifies threats, scores risk with an
 explainable breakdown, auto-creates triageable incidents, and answers questions
