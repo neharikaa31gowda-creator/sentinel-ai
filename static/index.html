@@ -1,44 +1,158 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Sentinel AI — Autonomous SOC (Synthetic Demo)</title>
-<link rel="stylesheet" href="/static/styles.css"></head>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel AI — Autonomous SOC</title>
+<meta name="description" content="Sentinel AI — autonomous security operations. Local ML detection on synthetic logs. Threats detected, isolated and neutralized in milliseconds.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
 <body>
-<header><div><h1>Sentinel <span>AI</span></h1><p class="sub">Autonomous Cybersecurity Operations Platform — local ML detection on <b>synthetic logs only</b>. No real threat-intel feeds, no real network access.</p></div><div><span class="badge" id="healthBadge">checking…</span></div></header>
-<main>
-<section class="card"><h2>Overview</h2><div class="grid" id="stats"></div><div id="riskChart"></div><p class="note">Risk distribution renders from <code>/api/stats</code>. Charts and tables below are all live API data.</p></section>
+<div class="noise" aria-hidden="true"></div>
+<div class="scanline" aria-hidden="true"></div>
 
-<section class="card"><h2>Data — ingest &amp; generate</h2>
-<button id="btnSample">Load 200 synthetic events</button>
-<button id="btnDetect">Run detection</button>
-<button id="btnTick">Live tick (+3 synthetic events)</button>
-<label>Upload JSON/CSV <input type="file" id="fileInput" accept=".json,.csv"></label>
-<button id="btnUpload">Upload file</button>
-<p class="note" id="dataMsg">Start by loading synthetic events, then run detection.</p></section>
+<!-- HUD corner trackers -->
+<div class="hud hud-tl" aria-hidden="true"><span>SENTINEL // SOC-01</span></div>
+<div class="hud hud-tr" aria-hidden="true"><span id="hudCoords">X: 0000 // Y: 0000</span></div>
+<div class="hud hud-bl" aria-hidden="true"><span class="hud-dim">SYNTHETIC DEMO · LOCAL ML ONLY</span><span>NO REAL NETWORK</span></div>
+<div class="hud hud-br" aria-hidden="true"><span id="hudClock">--:--:--</span><span class="hud-dim">UTC</span></div>
 
-<section class="card"><h2>Attack simulation — synthetic only</h2>
-<p class="note">Generates a labelled synthetic attack sequence into the event store. It never touches a real network and never runs a real attack.</p>
-<select id="simType"><option value="brute_force">Brute force</option><option value="exfiltration">Exfiltration</option><option value="port_scan">Port scan</option></select>
-<input type="number" id="simCount" value="20" min="1" max="100">
-<button id="btnSim" class="danger">Run simulation</button><span id="simMsg"></span></section>
+<header class="topbar">
+  <a class="wordmark" href="#top">SENTINEL<span class="accent">_AI</span></a>
+  <nav class="topnav" aria-label="Sections">
+    <a href="#soc">SOC</a>
+    <a href="#feed">Feed</a>
+    <a href="#incidents">Incidents</a>
+    <a href="#simulate">Simulate</a>
+  </nav>
+  <div class="top-status"><span class="status-dot" id="healthDot"></span><span id="healthText">CHECKING API</span></div>
+</header>
 
-<section class="card"><h2>Live feed</h2><button id="btnFeed">Refresh feed</button><label><input type="checkbox" id="autoFeed"> auto-poll every 5s</label>
-<table><thead><tr><th>ID</th><th>Time</th><th>Source IP</th><th>User</th><th>Type</th><th>Bytes</th><th>Failed</th><th>Port</th><th>Risk</th><th>Predicted</th></tr></thead><tbody id="feedBody"></tbody></table></section>
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="live-dot"></span> AUTONOMOUS SOC · ONLINE · SYNTHETIC DATA</p>
+      <h1 class="scramble" data-text="EVERY THREAT.">EVERY THREAT.</h1>
+      <h1 class="scramble accent-line" data-text="NEUTRALIZED.">NEUTRALIZED.</h1>
+      <h1 class="scramble dim-line" data-text="IN MILLISECONDS.">IN MILLISECONDS.</h1>
+      <p class="lede">Local ML watches the wire. IsolationForest flags the anomaly. Logistic Regression names it. The agent isolates it — before a human blinks.</p>
+      <div class="hero-actions">
+        <button class="btn magnetic" id="ctaSimulate" data-magnetic><span class="btn-label">Simulate attack</span><span class="laser"></span></button>
+        <a class="btn ghost magnetic" href="#soc" data-magnetic><span class="btn-label">View live SOC</span><span class="laser"></span></a>
+      </div>
+      <div class="telemetry" id="telemetry">
+        <div class="tele"><span class="tele-val" id="teleEvents">—</span><span class="tele-lab">EVENTS INGESTED</span></div>
+        <div class="tele"><span class="tele-val" id="teleLatency">—</span><span class="tele-lab">API LATENCY</span></div>
+        <div class="tele"><span class="tele-val" id="teleOpen">—</span><span class="tele-lab">OPEN INCIDENTS</span></div>
+        <div class="tele"><span class="tele-val" id="teleHigh">—</span><span class="tele-lab">HIGH-RISK EVENTS</span></div>
+      </div>
+    </div>
+    <div class="hero-mesh">
+      <div class="mesh-frame">
+        <canvas id="meshCanvas" aria-label="Wireframe defense mesh — live threat interception"></canvas>
+        <div class="mesh-tag"><span>DEFENSE MESH // LIVE</span><span id="meshMode">WEBGL</span></div>
+        <div class="mesh-readout" id="meshReadout">THREATS INTERCEPTED <b id="meshKills">0</b></div>
+      </div>
+    </div>
+  </section>
 
-<section class="card"><h2>Events</h2>
-<label>Min risk <input type="number" id="minRisk" value="" placeholder="e.g. 70"></label>
-<label>Label <select id="labelFilter"><option value="">any</option><option>brute_force</option><option>exfiltration</option><option>port_scan</option><option>normal</option><option>off_hours_access</option></select></label>
-<button id="btnEvents">Filter events</button>
-<table><thead><tr><th>ID</th><th>Time</th><th>Source IP</th><th>Type</th><th>Risk</th><th>Predicted</th><th>Rules</th></tr></thead><tbody id="eventsBody"></tbody></table></section>
+  <!-- ============ STATS STRIP ============ -->
+  <section class="stats-strip" id="statsStrip" aria-label="Live statistics">
+    <div class="stat"><span class="stat-val" id="statEvents">—</span><span class="stat-lab">TOTAL EVENTS</span></div>
+    <div class="stat"><span class="stat-val" id="statIncidents">—</span><span class="stat-lab">INCIDENTS</span></div>
+    <div class="stat"><span class="stat-val" id="statOpen">—</span><span class="stat-lab">OPEN</span></div>
+    <div class="stat"><span class="stat-val" id="statHigh">—</span><span class="stat-lab">HIGH-RISK</span></div>
+    <div class="stat stat-wide"><span class="stat-lab">RISK DISTRIBUTION</span><div class="risk-bars" id="riskBars"></div></div>
+  </section>
 
-<section class="card"><h2>Incidents</h2><button id="btnIncidents">Refresh incidents</button>
-<table><thead><tr><th>ID</th><th>Source IP</th><th>Threat</th><th>Status</th><th>Risk</th><th>Events</th><th>Assignee</th><th>Actions</th></tr></thead><tbody id="incBody"></tbody></table>
-<div><h3>Triage an incident</h3><input type="number" id="triageId" placeholder="Incident ID"><select id="triageStatus"><option>open</option><option>investigating</option><option>contained</option><option>resolved</option></select><input id="triageAssignee" placeholder="Assignee"><input id="triageNotes" placeholder="Notes"><button id="btnTriage">Update incident</button><span id="triageMsg"></span></div></section>
+  <!-- ============ BENTO: LIVE AUTONOMOUS SOC ============ -->
+  <section class="soc" id="soc">
+    <div class="section-head">
+      <h2><span class="sec-num">01</span> LIVE AUTONOMOUS SOC</h2>
+      <p>Real events. Real detection. Real incidents. Nothing here is a mockup.</p>
+    </div>
 
-<section class="card"><h2>AI security assistant — retrieval-based, not generative</h2>
-<p class="note">Answers from a local knowledge base (TF-IDF) with cited KB entry IDs. No external LLM.</p>
-<input id="askQ" size="60" placeholder="e.g. What should I do about a brute-force attack?">
-<input type="number" id="askEvent" placeholder="Event ID (optional)">
-<button id="btnAsk">Ask assistant</button><div id="assistantAnswer"></div></section>
+    <div class="bento">
+      <!-- Terminal feed -->
+      <article class="panel span-4 spotlight" id="feed">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>AGENT TERMINAL // LIVE FEED</h3><span class="pill" id="feedState">POLLING 4S</span></div>
+        <div class="terminal" id="terminal" aria-live="polite"></div>
+        <div class="panel-foot"><span id="feedCount">0 EVENTS IN VIEW</span><span class="dim">AGENT LINES ARE LOCAL NARRATION · EVENT LINES ARE REAL API DATA</span></div>
+      </article>
+
+      <!-- Simulate attack -->
+      <article class="panel span-2 spotlight" id="simulate">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>SIMULATE ATTACK</h3><span class="pill danger">SYNTHETIC ONLY</span></div>
+        <p class="panel-note">Fires a labelled synthetic attack sequence into the event store. Never touches a real network. Never runs a real attack.</p>
+        <label class="input-label" for="simType">ATTACK VECTOR</label>
+        <select id="simType">
+          <option value="brute_force">Brute force</option>
+          <option value="exfiltration">Exfiltration</option>
+          <option value="port_scan">Port scan</option>
+        </select>
+        <label class="input-label" for="simCount">EVENT COUNT</label>
+        <input type="number" id="simCount" value="20" min="1" max="100">
+        <button class="btn danger magnetic" id="btnSim" data-magnetic><span class="btn-label">Run simulation</span><span class="laser"></span></button>
+        <p class="sim-status" id="simMsg">STANDBY — AWAITING VECTOR</p>
+      </article>
+
+      <!-- Waveform -->
+      <article class="panel span-2 spotlight">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>SIGNAL // RISK WAVEFORM</h3><span class="pill" id="waveState">NOMINAL</span></div>
+        <svg class="wave" id="waveSvg" viewBox="0 0 600 140" preserveAspectRatio="none" aria-hidden="true">
+          <polyline id="waveLine" points="" fill="none" stroke-width="1.5"></polyline>
+          <line x1="0" y1="70" x2="600" y2="70" class="wave-mid"></line>
+        </svg>
+        <div class="panel-foot"><span id="waveVal">RISK FLOW 0.00</span><span class="dim">LIVE · 60FPS</span></div>
+      </article>
+
+      <!-- Incidents -->
+      <article class="panel span-4 spotlight" id="incidents">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>INCIDENTS // AUTO-TRIAGED</h3><button class="btn small ghost" id="btnIncidents">Refresh</button></div>
+        <div class="inc-list" id="incList"><p class="dim">No incidents yet — run detection on high-risk events.</p></div>
+      </article>
+
+      <!-- Data controls -->
+      <article class="panel span-2 spotlight">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>DATA // INGEST</h3><span class="pill">SYNTHETIC</span></div>
+        <p class="panel-note">Seed the store, score it, keep the feed alive. All synthetic, all local.</p>
+        <div class="btn-row">
+          <button class="btn small" id="btnSample">Load 200 events</button>
+          <button class="btn small ghost" id="btnDetect">Run detection</button>
+        </div>
+        <p class="sim-status" id="dataMsg">STANDBY</p>
+      </article>
+
+      <!-- Assistant -->
+      <article class="panel span-4 spotlight">
+        <i class="br tl"></i><i class="br tr"></i><i class="br bl"></i><i class="br br"></i>
+        <div class="panel-head"><h3>ASK THE KB // RETRIEVAL ONLY</h3><span class="pill">LOCAL KB · NO LLM</span></div>
+        <p class="panel-note">Answers come from a local TF-IDF knowledge base with cited entry IDs. No external model.</p>
+        <div class="ask-row">
+          <input id="askQ" placeholder="e.g. What should I do about a brute-force attack?" autocomplete="off">
+          <button class="btn small" id="btnAsk">Ask</button>
+        </div>
+        <div class="ask-answer" id="assistantAnswer"></div>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <p>SENTINEL AI — AUTONOMOUS SOC · SYNTHETIC DEMO DATA · LOCAL ML DETECTION · RESEARCH ONLY</p>
+    <p class="dim">IsolationForest + Logistic Regression, scikit-learn. No real threat-intel feeds. No real network access.</p>
+  </footer>
 </main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
 <script src="/static/app.js"></script>
-</body></html>
+</body>
+</html>
